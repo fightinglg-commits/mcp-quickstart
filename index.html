@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCP 서버 연결 - Claude Code 문서</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --bg-2: #1a1a1a;
+      --bg-3: #222222;
+      --bg-4: #2a2a2a;
+      --border: #2e2e2e;
+      --border-2: #3a3a3a;
+      --text: #e8e8e8;
+      --text-2: #a0a0a0;
+      --text-3: #666;
+      --accent: #d97706;
+      --accent-hover: #f59e0b;
+      --accent-bg: rgba(217, 119, 6, 0.1);
+      --accent-border: rgba(217, 119, 6, 0.3);
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.1);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.1);
+      --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.1);
+      --yellow: #eab308;
+      --yellow-bg: rgba(234, 179, 8, 0.1);
+      --code-bg: #141414;
+      --sidebar-width: 260px;
+      --max-content: 780px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; font-size: 16px; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--bg-2);
+      border-right: 1px solid var(--border);
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      overflow-y: auto;
+      padding: 0 0 40px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border);
+      text-decoration: none;
+    }
+
+    .logo-icon {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: #000;
+      flex-shrink: 0;
+    }
+
+    .logo-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .logo-badge {
+      font-size: 10px;
+      color: var(--text-3);
+      font-weight: 400;
+    }
+
+    .sidebar-section {
+      padding: 16px 12px 4px;
+    }
+
+    .sidebar-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0 8px 8px;
+    }
+
+    .sidebar-link {
+      display: block;
+      padding: 7px 10px;
+      font-size: 13.5px;
+      color: var(--text-2);
+      text-decoration: none;
+      border-radius: 6px;
+      transition: all 0.15s;
+      line-height: 1.4;
+    }
+
+    .sidebar-link:hover {
+      background: var(--bg-3);
+      color: var(--text);
+    }
+
+    .sidebar-link.active {
+      background: var(--accent-bg);
+      color: var(--accent-hover);
+      font-weight: 500;
+    }
+
+    /* ── MAIN ── */
+    .main {
+      margin-left: var(--sidebar-width);
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      background: var(--bg-2);
+      border-bottom: 1px solid var(--border);
+      padding: 0 40px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-3);
+    }
+
+    .breadcrumb-sep { color: var(--text-3); }
+    .breadcrumb a { color: var(--text-2); text-decoration: none; }
+    .breadcrumb a:hover { color: var(--text); }
+    .breadcrumb-current { color: var(--text); }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topbar-btn {
+      background: transparent;
+      border: 1px solid var(--border-2);
+      color: var(--text-2);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .topbar-btn:hover {
+      border-color: var(--accent-border);
+      color: var(--accent-hover);
+      background: var(--accent-bg);
+    }
+
+    /* ── CONTENT ── */
+    .content-wrapper {
+      display: flex;
+      max-width: calc(var(--max-content) + 280px + 80px);
+      margin: 0 auto;
+      padding: 0 40px 80px;
+    }
+
+    .content {
+      flex: 1;
+      min-width: 0;
+      max-width: var(--max-content);
+      padding: 40px 0;
+    }
+
+    /* ── TOC ── */
+    .toc {
+      width: 220px;
+      flex-shrink: 0;
+      padding: 40px 0 40px 40px;
+      position: sticky;
+      top: 56px;
+      max-height: calc(100vh - 56px);
+      overflow-y: auto;
+      align-self: flex-start;
+    }
+
+    .toc-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+    }
+
+    .toc-link {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text-2);
+      text-decoration: none;
+      padding: 4px 0;
+      border-left: 2px solid transparent;
+      padding-left: 12px;
+      transition: all 0.15s;
+      line-height: 1.4;
+    }
+
+    .toc-link:hover {
+      color: var(--text);
+      border-left-color: var(--border-2);
+    }
+
+    .toc-link.active {
+      color: var(--accent-hover);
+      border-left-color: var(--accent);
+    }
+
+    .toc-link.indent {
+      padding-left: 22px;
+      font-size: 12px;
+    }
+
+    /* ── TYPOGRAPHY ── */
+    .page-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-bg);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-hover);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+      margin-bottom: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .lead {
+      font-size: 16px;
+      color: var(--text-2);
+      line-height: 1.7;
+      margin-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 32px;
+    }
+
+    h2 {
+      font-size: 22px;
+      font-weight: 650;
+      color: var(--text);
+      margin: 48px 0 16px;
+      letter-spacing: -0.01em;
+      scroll-margin-top: 76px;
+    }
+
+    h2:first-of-type { margin-top: 0; }
+
+    h3 {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 32px 0 12px;
+      scroll-margin-top: 76px;
+    }
+
+    h4 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 24px 0 8px;
+    }
+
+    p {
+      color: var(--text-2);
+      margin-bottom: 16px;
+      font-size: 15px;
+    }
+
+    a {
+      color: var(--accent-hover);
+      text-decoration: none;
+    }
+
+    a:hover { text-decoration: underline; }
+
+    strong { color: var(--text); font-weight: 600; }
+
+    ul, ol {
+      color: var(--text-2);
+      font-size: 15px;
+      padding-left: 1.5em;
+      margin-bottom: 16px;
+    }
+
+    li { margin-bottom: 6px; }
+    li:last-child { margin-bottom: 0; }
+
+    /* ── CODE ── */
+    code {
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 13px;
+      background: var(--bg-3);
+      color: #fbbf24;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin: 20px 0;
+      overflow: hidden;
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--bg-3);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .code-lang {
+      font-size: 11px;
+      color: var(--text-3);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-3);
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--border-2);
+      color: var(--text-2);
+    }
+
+    .copy-btn.copied {
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    pre code {
+      display: block;
+      padding: 18px 20px;
+      background: none;
+      color: #e2e8f0;
+      font-size: 13.5px;
+      line-height: 1.7;
+      border: none;
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    .kw { color: #c792ea; }
+    .str { color: #c3e88d; }
+    .cm { color: #546e7a; font-style: italic; }
+    .fn { color: #82aaff; }
+    .num { color: #f78c6c; }
+    .fl { color: #89ddff; }
+    .op { color: #89ddff; }
+    .param { color: #ffcb6b; }
+
+    /* ── CALLOUTS ── */
+    .callout {
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin: 20px 0;
+      display: flex;
+      gap: 12px;
+      font-size: 14.5px;
+    }
+
+    .callout-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .callout-body { flex: 1; min-width: 0; }
+    .callout-title { font-weight: 600; margin-bottom: 4px; font-size: 14px; }
+    .callout p { margin-bottom: 8px; font-size: 14px; }
+    .callout p:last-child { margin-bottom: 0; }
+    .callout code { font-size: 12px; }
+
+    .callout.note {
+      background: var(--blue-bg);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+    }
+
+    .callout.note .callout-title { color: #60a5fa; }
+    .callout.note .callout-icon::before { content: "ℹ️"; }
+
+    .callout.tip {
+      background: var(--green-bg);
+      border: 1px solid rgba(34, 197, 94, 0.25);
+    }
+
+    .callout.tip .callout-title { color: #4ade80; }
+    .callout.tip .callout-icon::before { content: "💡"; }
+
+    .callout.warning {
+      background: var(--yellow-bg);
+      border: 1px solid rgba(234, 179, 8, 0.25);
+    }
+
+    .callout.warning .callout-title { color: #facc15; }
+    .callout.warning .callout-icon::before { content: "⚠️"; }
+
+    /* ── STEPS ── */
+    .steps {
+      position: relative;
+      margin: 24px 0;
+    }
+
+    .steps::before {
+      content: '';
+      position: absolute;
+      left: 17px;
+      top: 30px;
+      bottom: 16px;
+      width: 2px;
+      background: var(--border);
+    }
+
+    .step {
+      display: flex;
+      gap: 20px;
+      padding-bottom: 32px;
+      position: relative;
+    }
+
+    .step:last-child { padding-bottom: 0; }
+
+    .step-num {
+      width: 36px;
+      height: 36px;
+      background: var(--bg-3);
+      border: 2px solid var(--border-2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-hover);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+      transition: all 0.2s;
+    }
+
+    .step:hover .step-num {
+      border-color: var(--accent);
+      background: var(--accent-bg);
+    }
+
+    .step-body { flex: 1; min-width: 0; padding-top: 6px; }
+
+    .step-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    /* ── TABLE ── */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin: 20px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    thead {
+      background: var(--bg-3);
+    }
+
+    th {
+      padding: 10px 16px;
+      text-align: left;
+      font-weight: 600;
+      color: var(--text);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 10px 16px;
+      color: var(--text-2);
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg-3); }
+
+    .status-ok { color: var(--green); }
+    .status-warn { color: var(--yellow); }
+    .status-err { color: var(--red); }
+    .status-info { color: var(--blue); }
+
+    /* ── ACCORDION ── */
+    .accordion { margin: 8px 0; }
+
+    details {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 8px;
+      transition: all 0.15s;
+    }
+
+    details:hover { border-color: var(--border-2); }
+    details[open] { border-color: var(--accent-border); }
+
+    summary {
+      padding: 14px 18px;
+      cursor: pointer;
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      list-style: none;
+      user-select: none;
+      background: var(--bg-2);
+    }
+
+    summary::-webkit-details-marker { display: none; }
+
+    summary::before {
+      content: '›';
+      font-size: 16px;
+      color: var(--text-3);
+      transition: transform 0.2s;
+      display: inline-block;
+      width: 16px;
+      text-align: center;
+    }
+
+    details[open] > summary::before {
+      transform: rotate(90deg);
+    }
+
+    .accordion-body {
+      padding: 4px 18px 18px 44px;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+    }
+
+    .accordion-body p:first-child { margin-top: 14px; }
+
+    /* ── NEXT STEPS ── */
+    .next-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .next-card {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      text-decoration: none;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .next-card:hover {
+      border-color: var(--accent-border);
+      background: var(--accent-bg);
+      text-decoration: none;
+    }
+
+    .next-card-icon { font-size: 18px; }
+    .next-card-title { font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .next-card-desc { font-size: 12px; color: var(--text-3); line-height: 1.4; }
+
+    /* ── DIVIDER ── */
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 40px 0;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 1100px) {
+      .toc { display: none; }
+    }
+
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; }
+      .topbar { padding: 0 20px; }
+      .content-wrapper { padding: 0 20px 60px; }
+      h1 { font-size: 26px; }
+    }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <a href="#" class="sidebar-logo">
+    <div class="logo-icon">C</div>
+    <div>
+      <div class="logo-text">Claude Code</div>
+      <div class="logo-badge">Documentation</div>
+    </div>
+  </a>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">시작하기</div>
+    <a href="#" class="sidebar-link">빠른 시작</a>
+    <a href="#" class="sidebar-link">설치</a>
+    <a href="#" class="sidebar-link">인증</a>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">MCP 서버</div>
+    <a href="#" class="sidebar-link active">MCP 서버 연결</a>
+    <a href="#" class="sidebar-link">MCP 레퍼런스</a>
+    <a href="#" class="sidebar-link">MCP 관리</a>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">가이드</div>
+    <a href="#" class="sidebar-link">VS Code 연동</a>
+    <a href="#" class="sidebar-link">데스크탑 앱</a>
+    <a href="#" class="sidebar-link">환경 변수</a>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">참조</div>
+    <a href="#" class="sidebar-link">CLI 명령어</a>
+    <a href="#" class="sidebar-link">설정 파일</a>
+    <a href="#" class="sidebar-link">보안</a>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="breadcrumb">
+      <a href="#">Claude Code</a>
+      <span class="breadcrumb-sep">›</span>
+      <a href="#">MCP</a>
+      <span class="breadcrumb-sep">›</span>
+      <span class="breadcrumb-current">서버 연결</span>
+    </div>
+    <div class="topbar-actions">
+      <a href="https://code.claude.com/docs/en/mcp-quickstart" target="_blank" class="topbar-btn">
+        ↗ 영문 원본
+      </a>
+    </div>
+  </header>
+
+  <!-- CONTENT -->
+  <div class="content-wrapper">
+    <article class="content">
+
+      <div class="page-badge">
+        <span>🔌</span> MCP 퀵스타트
+      </div>
+
+      <h1>MCP 서버 연결하기</h1>
+      <p class="lead">
+        Claude Code에 MCP 서버를 추가하고, 연결을 확인하고, 디스크에서 설정 파일을 찾는 방법을 알아봅니다.
+        이 가이드를 마치면 서버가 연결되어 응답하는 상태가 되고, 설정 파일 위치와 일반적인 연결 오류를 수정하는 방법을 알 수 있습니다.
+      </p>
+
+      <div class="callout note">
+        <div class="callout-icon"></div>
+        <div class="callout-body">
+          <div class="callout-title">다른 환경에서도 추가 가능</div>
+          <p>데스크탑 앱, VS Code, 웹 등 다른 환경에서도 MCP 서버를 추가할 수 있습니다. <a href="#connect-from-other-surfaces">다른 환경에서 연결하기</a>를 참고하세요.</p>
+        </div>
+      </div>
+
+      <h2 id="before-you-begin">시작하기 전에</h2>
+      <p>다음이 준비되어 있어야 합니다:</p>
+      <ul>
+        <li><strong>Claude Code 설치 및 인증</strong> 완료</li>
+        <li><strong>터미널</strong>이 프로젝트 디렉토리에서 열려 있을 것 (빈 디렉토리도 가능)</li>
+      </ul>
+
+      <h2 id="add-verify">서버 추가 및 확인</h2>
+      <p>
+        아래 예제는 <strong>Claude Code 문서 MCP 서버</strong>에 연결합니다. 이 서버는 Claude Code 문서 전체에 대한 전문 검색 기능을 제공하는 호스팅 서버입니다.
+        인증이나 특별한 설정이 필요 없어 처음 테스트하기에 적합합니다.
+      </p>
+      <p>
+        모든 서버의 단계는 동일합니다: 추가 → 연결 상태 확인 → 세션에서 사용. 일부 서버는 브라우저 로그인과 같은 추가 단계가 필요합니다.
+      </p>
+
+      <div class="steps">
+
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">MCP 서버 추가</div>
+            <p>터미널에서 다음 명령을 실행하여 서버를 등록합니다. <code>claude</code> 세션 내부가 아니라 터미널에서 직접 실행해야 합니다.</p>
+
+            <pre>
+<div class="code-header">
+  <span class="code-lang">bash</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>claude mcp add --transport http claude-code-docs https://code.claude.com/docs/mcp</code></pre>
+
+            <p>명령어 구성 요소:</p>
+            <ul>
+              <li><code>claude mcp add</code>: Claude Code에 서버를 등록합니다.</li>
+              <li><code>--transport http</code>: 서버가 로컬 프로세스가 아닌 URL에 호스팅되어 있음을 지정합니다.</li>
+              <li><code>claude-code-docs</code>: 임의로 지정하는 이름입니다. 서버 도구의 레이블과 <code>claude mcp remove</code> 같은 명령에서 이 이름이 사용됩니다.</li>
+              <li><code>https://code.claude.com/docs/mcp</code>: 서버가 호스팅된 URL입니다.</li>
+            </ul>
+
+            <p>실행 후 <code>Added HTTP MCP server claude-code-docs with URL: https://code.claude.com/docs/mcp to local config</code>와 같은 확인 메시지가 출력됩니다. <code>local config</code>는 이 서버가 현재 프로젝트에만 등록되었음을 의미합니다.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">연결 상태 확인</div>
+            <p>서버가 목록에 나타나는지 확인하고 상태를 확인합니다:</p>
+
+            <pre>
+<div class="code-header">
+  <span class="code-lang">bash</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>claude mcp list</code></pre>
+
+            <p>서버가 상태 표시와 함께 나타납니다:</p>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>상태</th>
+                    <th>의미</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code class="status-ok">✓ Connected</code></td>
+                    <td>사용 준비 완료. <code>claude-code-docs</code>에서 이 상태가 표시되어야 합니다.</td>
+                  </tr>
+                  <tr>
+                    <td><code class="status-warn">! Needs authentication</code></td>
+                    <td>서버에 연결되었지만 브라우저 로그인 또는 토큰이 필요합니다.</td>
+                  </tr>
+                  <tr>
+                    <td><code class="status-err">✗ Failed to connect</code></td>
+                    <td>서버가 응답하지 않았습니다. <a href="#troubleshooting">문제 해결</a>을 참고하세요.</td>
+                  </tr>
+                  <tr>
+                    <td><code class="status-err">✗ Connection error</code></td>
+                    <td>연결 시도 중 오류가 발생했습니다. <a href="#troubleshooting">문제 해결</a>을 참고하세요.</td>
+                  </tr>
+                  <tr>
+                    <td><code class="status-info">⏸ Pending approval</code></td>
+                    <td>아직 승인하지 않은 프로젝트 범위 서버입니다.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">서버 사용하기</div>
+            <p>세션을 시작하고 새 서버를 이름으로 사용해 달라고 요청합니다:</p>
+
+            <pre>
+<div class="code-header">
+  <span class="code-lang">bash</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>claude</code></pre>
+
+            <pre>
+<div class="code-header">
+  <span class="code-lang">prompt</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>Use the claude-code-docs server to look up what MCP_TIMEOUT does</code></pre>
+
+            <div class="callout tip">
+              <div class="callout-icon"></div>
+              <div class="callout-body">
+                <div class="callout-title">서버 이름 지정</div>
+                <p>Claude는 보통 관련 도구를 자동으로 선택하므로 프롬프트에서 서버 이름을 지정할 필요가 없습니다. 여기서는 데모 목적으로 특정 서버를 통해 답변이 오도록 이름을 지정합니다.</p>
+              </div>
+            </div>
+
+            <p>Claude가 처음으로 서버를 호출할 때 새 도구 사용 권한을 요청합니다. 계속하려면 승인하세요. Claude의 출력에서 도구 호출 레이블로 서버 이름이 표시되어 MCP 서버에서 답변이 온 것을 확인할 수 있습니다.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <div class="step-title">서버 제거 (선택 사항)</div>
+            <p>실험이 끝나면 서버를 제거할 수 있습니다:</p>
+
+            <pre>
+<div class="code-header">
+  <span class="code-lang">bash</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>claude mcp remove claude-code-docs</code></pre>
+
+            <div class="callout note">
+              <div class="callout-icon"></div>
+              <div class="callout-body">
+                <p>연결된 각 서버는 도구 이름과 서버 지침이 모든 세션에 로드되므로 Claude의 컨텍스트 창에서 일부 공간을 차지합니다. 더 이상 사용하지 않는 서버를 제거하면 해당 공간을 확보할 수 있습니다.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /steps -->
+
+      <h2 id="where-saved">서버 저장 위치</h2>
+      <p>
+        <code>claude mcp add</code> 명령은 서버 세부 정보를 설정 파일에 저장합니다. 기본적으로 <code>local</code> 범위로 등록됩니다.
+        <code>--scope user</code>를 추가하면 모든 프로젝트에서 활성화되고, <code>--scope project</code>는 팀원과 공유됩니다.
+      </p>
+
+      <div class="callout note">
+        <div class="callout-icon"></div>
+        <div class="callout-body">
+          <p><code>claude mcp add</code>는 PowerShell과 명령 프롬프트를 포함한 모든 쉘에서 동일하게 작동합니다. <code>claude</code> 세션 내에서는 <code>/mcp</code> 명령을 사용하세요.</p>
+        </div>
+      </div>
+
+      <h3 id="find-config">디스크에서 설정 파일 찾기</h3>
+      <p><code>claude mcp add</code>는 <code>--scope</code> 플래그에 따라 세 가지 범위 중 하나에 서버를 저장합니다:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>범위</th>
+              <th>파일</th>
+              <th>적용 대상</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>local</code></td>
+              <td><code>~/.claude.json</code> (현재 프로젝트 항목 하위)</td>
+              <td>나만, 이 프로젝트만. <strong>기본값</strong></td>
+            </tr>
+            <tr>
+              <td><code>project</code></td>
+              <td>프로젝트 루트의 <code>.mcp.json</code></td>
+              <td>프로젝트를 클론한 모든 사람</td>
+            </tr>
+            <tr>
+              <td><code>user</code></td>
+              <td><code>~/.claude.json</code> (최상위 <code>mcpServers</code> 키 하위)</td>
+              <td>나만, 모든 프로젝트</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Windows에서 <code>~/.claude.json</code>은 <code>%USERPROFILE%\.claude.json</code> (보통 <code>C:\Users\YourName\.claude.json</code>)으로 해석됩니다.</p>
+
+      <h2 id="change-scope">서버 범위 변경</h2>
+      <p>서버를 추가할 때 범위가 고정되므로, 범위를 변경하려면 항목을 제거하고 새 범위로 다시 추가해야 합니다.</p>
+
+      <h3 id="user-scope">모든 프로젝트에서 서버 사용</h3>
+      <p><code>user</code> 범위로 다시 추가하면 여는 모든 프로젝트에서 활성화됩니다:</p>
+
+      <pre>
+<div class="code-header">
+  <span class="code-lang">bash</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>claude mcp add --scope user --transport http claude-code-docs https://code.claude.com/docs/mcp</code></pre>
+
+      <h3 id="project-scope">팀과 서버 공유</h3>
+      <p><code>project</code> 범위로 다시 추가하면 프로젝트 루트의 <code>.mcp.json</code>에 기록됩니다:</p>
+
+      <pre>
+<div class="code-header">
+  <span class="code-lang">bash</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>claude mcp add --scope project --transport http claude-code-docs https://code.claude.com/docs/mcp</code></pre>
+
+      <p><code>.mcp.json</code>을 버전 관리에 커밋하세요. 저장소를 클론한 팀원들도 서버를 승인하면 자동으로 연결됩니다.</p>
+
+      <hr />
+
+      <h2 id="examples">추가 MCP 서버 예제</h2>
+
+      <h3 id="local-server">로컬 서버 추가</h3>
+      <p>
+        로컬 stdio 서버는 URL을 통해 연결하는 서비스가 아니라, Claude Code가 머신에서 서브프로세스로 시작하는 프로그램입니다.
+        브라우저, 파일 시스템 또는 데이터베이스 소켓 같은 로컬 리소스에 액세스가 필요한 도구에 사용하세요.
+      </p>
+      <p><strong>Playwright MCP 서버</strong>는 좋은 예입니다. Claude에게 탐색, 클릭, 읽기가 가능한 브라우저를 제공하며 계정이 필요 없습니다. <code>npx</code>를 통해 실행되므로 Node.js 18 이상이 필요합니다.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">Playwright 서버 추가</div>
+            <pre>
+<div class="code-header">
+  <span class="code-lang">bash</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>claude mcp add playwright -- npx -y @playwright/mcp@latest</code></pre>
+            <p>이 명령은 호스팅 예제와 세 가지 차이점이 있습니다:</p>
+            <ul>
+              <li><code>--transport</code> 플래그가 없습니다. 로컬 서버는 기본 <code>stdio</code> 전송을 사용합니다.</li>
+              <li><code>--</code> 구분자 이후의 모든 것이 서버를 시작하는 명령입니다.</li>
+              <li><code>-y</code>는 <code>npx</code>에게 프롬프트 없이 패키지를 설치하라고 지시합니다.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">연결 확인</div>
+            <pre>
+<div class="code-header">
+  <span class="code-lang">bash</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>claude mcp list</code></pre>
+            <p>첫 번째 확인 시 <code>npx</code>가 패키지를 다운로드하는 동안 <code>✗ Failed to connect</code>가 표시될 수 있습니다. 잠시 기다린 후 다시 실행하세요.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">브라우저 사용</div>
+            <pre>
+<div class="code-header">
+  <span class="code-lang">prompt</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>Use playwright to open https://example.com and tell me the page title</code></pre>
+            <p>브라우저 창이 열려 작동하는 것을 볼 수 있으며, Claude 출력의 도구 호출은 <code>playwright</code> 서버 이름과 <code>browser_navigate</code> 같은 액션으로 레이블됩니다.</p>
+          </div>
+        </div>
+      </div>
+
+      <h3 id="sign-in-server">로그인이 필요한 서버 연결</h3>
+      <p>
+        Sentry, Linear, Notion 같은 호스팅 서비스는 OAuth 뒤에 MCP 서버를 실행합니다.
+        서버 URL을 추가한 후 브라우저를 통해 로그인합니다.
+      </p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">서버 추가</div>
+            <pre>
+<div class="code-header">
+  <span class="code-lang">bash</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>claude mcp add --transport http sentry https://mcp.sentry.dev/mcp</code></pre>
+            <p>추가 후 <code>claude mcp list</code>는 <code>! Needs authentication</code> 상태를 표시합니다. 다음 단계에서 로그인을 완료합니다.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">브라우저에서 인증</div>
+            <pre>
+<div class="code-header">
+  <span class="code-lang">bash</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>/mcp</code></pre>
+            <p>목록에서 <code>sentry</code>를 선택하고 Enter를 눌러 <code>Authenticate</code>를 선택하세요. 브라우저가 Sentry 로그인 페이지로 열립니다. 거기서 연결을 승인하면 서버 상태가 연결됨으로 변경됩니다.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">서버 사용</div>
+            <p>서비스가 필요한 질문을 해보세요: <em>"What Sentry projects do I have access to?"</em></p>
+            <p>출력에서 <code>sentry</code> 서버 이름으로 레이블된 도구 호출을 확인하세요.</p>
+          </div>
+        </div>
+      </div>
+
+      <hr />
+
+      <h2 id="edit-mcp-json">.mcp.json 직접 편집</h2>
+      <p>
+        모든 범위 파일은 서버 항목에 동일한 JSON 형식을 사용합니다. 아래 예제는 이 가이드의 두 서버를 모두 정의합니다.
+        HTTP로 연결하는 호스팅 docs 서버와 로컬 <code>stdio</code> 프로세스로 실행하는 Playwright 서버입니다:
+      </p>
+
+      <pre>
+<div class="code-header">
+  <span class="code-lang">json</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>{
+  "mcpServers": {
+    "claude-code-docs": {
+      "type": "http",
+      "url": "https://code.claude.com/docs/mcp"
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"]
+    }
+  }
+}</code></pre>
+
+      <p>서버 유형에 따라 필드가 다릅니다:</p>
+      <ul>
+        <li>HTTP 서버의 경우 <code>url</code>이 Claude Code가 연결하는 엔드포인트입니다.</li>
+        <li>stdio 서버의 경우 <code>command</code>와 <code>args</code>가 실행할 프로그램입니다.</li>
+      </ul>
+
+      <p>파일을 저장한 후 프로젝트에서 새 Claude Code 세션을 시작하면 <code>.mcp.json</code>이 시작 시 로드됩니다.</p>
+
+      <div class="callout warning">
+        <div class="callout-icon"></div>
+        <div class="callout-body">
+          <div class="callout-title">프로젝트 범위 서버 승인 필요</div>
+          <p>Claude Code가 프로젝트 범위 서버를 처음 발견하면 승인을 요청합니다. 클론한 저장소가 허락 없이 머신에서 프로세스를 시작할 수 없도록 하기 위한 것입니다.</p>
+        </div>
+      </div>
+
+      <hr />
+
+      <h2 id="connect-from-other-surfaces">다른 환경에서 연결하기</h2>
+      <p>이 가이드는 <code>claude mcp</code> CLI 명령을 사용하지만, 모든 Claude Code 환경에서 MCP 서버에 연결할 수 있습니다:</p>
+
+      <ul>
+        <li><strong>Claude Code 데스크탑 앱</strong>: Connectors UI를 통해 서버를 추가합니다.</li>
+        <li><strong>Claude Desktop 채팅 앱</strong>: <code>claude_desktop_config.json</code>의 서버를 CLI로 복사하려면 macOS 또는 WSL에서 <code>claude mcp add-from-claude-desktop</code>을 실행하세요.</li>
+        <li><strong>VS Code</strong>: MCP로 외부 도구 연결 문서를 참고하세요.</li>
+        <li><strong>웹에서의 Claude Code</strong>: 저장소에서 <code>.mcp.json</code>을 읽습니다.</li>
+        <li><strong>Claude.ai</strong>: <a href="https://claude.ai/customize/connectors" target="_blank">claude.ai/customize/connectors</a>에서 추가한 커넥터가 해당 계정으로 로그인할 때 CLI에서 자동으로 로드됩니다.</li>
+      </ul>
+
+      <hr />
+
+      <h2 id="troubleshooting">문제 해결</h2>
+      <p>서버가 연결되지 않으면 세션 내 <code>/mcp</code> 또는 쉘에서 <code>claude mcp list</code>로 상태를 확인하고 아래 증상에 맞는 해결책을 찾아보세요.</p>
+
+      <div class="accordion">
+
+        <details>
+          <summary>/mcp에 "No MCP servers configured"가 표시됨</summary>
+          <div class="accordion-body">
+            <p>Claude Code가 현재 디렉토리에서 서버를 찾지 못했습니다. 가장 일반적인 원인:</p>
+            <ul>
+              <li>다른 프로젝트에서 <code>claude mcp add</code>를 실행했습니다. 로컬 범위 서버는 추가한 프로젝트에 연결됩니다. 현재 프로젝트에서 다시 추가하거나 <code>--scope user</code>로 추가하세요.</li>
+              <li>잘못된 경로의 설정 파일을 편집했습니다. 올바른 파일은 <code>~/.claude.json</code>과 <code>&lt;project&gt;/.mcp.json</code>입니다.</li>
+            </ul>
+          </div>
+        </details>
+
+        <details>
+          <summary>상태가 "Failed to connect" 또는 "Connection error"로 표시됨</summary>
+          <div class="accordion-body">
+            <p>두 상태 모두 서버가 시작되지 않았거나 URL이 응답하지 않음을 의미합니다.</p>
+            <p>HTTP 서버의 경우 URL 접근 가능 여부를 확인합니다:</p>
+            <pre>
+<div class="code-header">
+  <span class="code-lang">bash</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>curl -I https://mcp.sentry.dev/mcp</code></pre>
+            <div class="callout note">
+              <div class="callout-icon"></div>
+              <div class="callout-body">
+                <p>PowerShell에서는 <code>curl</code> 대신 <code>curl.exe</code>를 사용하세요. PowerShell의 <code>curl</code>은 <code>Invoke-WebRequest</code>의 별칭입니다.</p>
+              </div>
+            </div>
+            <ul>
+              <li><code>404</code> 또는 <code>405</code>: 서버가 실행 중입니다. MCP 엔드포인트는 POST 요청에만 응답하는 경우가 많으므로 URL에 접근 가능함을 확인했습니다.</li>
+              <li><code>401</code> 또는 <code>403</code>: 서버가 실행 중이며 인증이 필요합니다.</li>
+              <li>응답 없음: URL과 네트워크를 확인하세요.</li>
+            </ul>
+          </div>
+        </details>
+
+        <details>
+          <summary>시작 시 연결 시간 초과</summary>
+          <div class="accordion-body">
+            <p>서버가 기본 30초 시작 시간 초과보다 오래 걸렸습니다. <code>npx</code>가 패키지를 다운로드하는 동안 stdio 서버의 첫 실행이 느릴 수 있습니다. <code>MCP_TIMEOUT</code> 환경 변수로 제한을 늘릴 수 있습니다 (밀리초 단위):</p>
+            <pre>
+<div class="code-header">
+  <span class="code-lang">bash</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>MCP_TIMEOUT=60000 claude</code></pre>
+            <p>PowerShell에서:</p>
+            <pre>
+<div class="code-header">
+  <span class="code-lang">powershell</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>$env:MCP_TIMEOUT = "60000"; claude</code></pre>
+          </div>
+        </details>
+
+        <details>
+          <summary>서버가 이미 존재함</summary>
+          <div class="accordion-body">
+            <p>같은 범위에 같은 이름의 서버가 이미 추가되어 있습니다. 기존 항목을 먼저 제거하거나 다른 이름을 선택하세요:</p>
+            <pre>
+<div class="code-header">
+  <span class="code-lang">bash</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>claude mcp remove claude-code-docs</code></pre>
+          </div>
+        </details>
+
+        <details>
+          <summary>서버가 연결되지만 도구가 표시되지 않음</summary>
+          <div class="accordion-body">
+            <p>세션 내에서 <code>/mcp</code>를 실행하고 서버를 선택하여 도구 목록을 확인하세요. 목록이 비어 있으면 서버가 시작되었지만 도구가 등록되지 않은 것입니다. 이는 보통 API 키 같은 필수 환경 변수가 누락된 것을 의미합니다.</p>
+            <p><code>claude mcp add</code>에서 <code>--env KEY=value</code>로 변수를 전달하거나, 서버의 <code>.mcp.json</code> 항목에 <code>env</code> 필드를 사용하세요.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>.mcp.json 변경 사항이 적용되지 않음</summary>
+          <div class="accordion-body">
+            <p>Claude Code는 세션 시작 시 <code>.mcp.json</code>을 읽습니다. 파일을 편집한 후 세션을 종료하고 재시작하세요.</p>
+            <p>이전에 서버를 거부한 경우 프로젝트 승인을 초기화하세요:</p>
+            <pre>
+<div class="code-header">
+  <span class="code-lang">bash</span>
+  <button class="copy-btn" onclick="copyCode(this)">복사</button>
+</div>
+<code>claude mcp reset-project-choices</code></pre>
+          </div>
+        </details>
+
+        <details>
+          <summary>OAuth 로그인 실패 또는 브라우저가 열리지 않음</summary>
+          <div class="accordion-body">
+            <p><code>/mcp</code>를 실행하고 서버를 선택한 후 <code>Authenticate</code>를 다시 선택하세요. 브라우저가 자동으로 열리지 않으면 터미널에 표시된 URL을 복사하여 수동으로 열어보세요.</p>
+          </div>
+        </details>
+
+      </div><!-- /accordion -->
+
+      <hr />
+
+      <h2 id="next-steps">다음 단계</h2>
+      <p>서버 하나를 연결했으면 MCP가 활성화하는 나머지 기능들을 탐색해 보세요:</p>
+
+      <div class="next-steps">
+        <a href="#" class="next-card">
+          <div class="next-card-icon">🔍</div>
+          <div class="next-card-title">더 많은 MCP 서버 찾기</div>
+          <div class="next-card-desc">Anthropic 디렉토리에서 서버를 검색합니다</div>
+        </a>
+        <a href="#" class="next-card">
+          <div class="next-card-icon">👥</div>
+          <div class="next-card-title">팀과 서버 공유</div>
+          <div class="next-card-desc">설치 범위를 사용하여 팀원과 공유합니다</div>
+        </a>
+        <a href="#" class="next-card">
+          <div class="next-card-icon">🏢</div>
+          <div class="next-card-title">조직 MCP 관리</div>
+          <div class="next-card-desc">관리형 설정으로 조직의 MCP 액세스를 관리합니다</div>
+        </a>
+        <a href="#" class="next-card">
+          <div class="next-card-icon">@ </div>
+          <div class="next-card-title">MCP 리소스 참조</div>
+          <div class="next-card-desc">@ 언급으로 프롬프트에서 리소스를 참조합니다</div>
+        </a>
+        <a href="#" class="next-card">
+          <div class="next-card-icon">⚡</div>
+          <div class="next-card-title">MCP 프롬프트 실행</div>
+          <div class="next-card-desc">/ 메뉴에서 명령으로 MCP 프롬프트를 실행합니다</div>
+        </a>
+        <a href="https://modelcontextprotocol.io/quickstart/server" target="_blank" class="next-card">
+          <div class="next-card-icon">🛠️</div>
+          <div class="next-card-title">나만의 서버 만들기</div>
+          <div class="next-card-desc">MCP SDK로 커스텀 서버를 빌드합니다</div>
+        </a>
+      </div>
+
+    </article>
+
+    <!-- TOC -->
+    <aside class="toc">
+      <div class="toc-label">이 페이지</div>
+      <a href="#before-you-begin" class="toc-link">시작하기 전에</a>
+      <a href="#add-verify" class="toc-link">서버 추가 및 확인</a>
+      <a href="#where-saved" class="toc-link">서버 저장 위치</a>
+      <a href="#find-config" class="toc-link indent">설정 파일 찾기</a>
+      <a href="#change-scope" class="toc-link">서버 범위 변경</a>
+      <a href="#user-scope" class="toc-link indent">모든 프로젝트에서 사용</a>
+      <a href="#project-scope" class="toc-link indent">팀과 공유</a>
+      <a href="#examples" class="toc-link">추가 서버 예제</a>
+      <a href="#local-server" class="toc-link indent">로컬 서버 추가</a>
+      <a href="#sign-in-server" class="toc-link indent">로그인 필요 서버</a>
+      <a href="#edit-mcp-json" class="toc-link">.mcp.json 직접 편집</a>
+      <a href="#connect-from-other-surfaces" class="toc-link">다른 환경에서 연결</a>
+      <a href="#troubleshooting" class="toc-link">문제 해결</a>
+      <a href="#next-steps" class="toc-link">다음 단계</a>
+    </aside>
+
+  </div><!-- /content-wrapper -->
+</div><!-- /main -->
+
+<script>
+  // Copy button
+  function copyCode(btn) {
+    const pre = btn.closest('pre');
+    const code = pre.querySelector('code');
+    navigator.clipboard.writeText(code.innerText).then(() => {
+      btn.textContent = '복사됨!';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = '복사';
+        btn.classList.remove('copied');
+      }, 1800);
+    });
+  }
+
+  // TOC active state
+  const tocLinks = document.querySelectorAll('.toc-link');
+  const headings = document.querySelectorAll('h2[id], h3[id]');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        tocLinks.forEach(l => l.classList.remove('active'));
+        const link = document.querySelector(`.toc-link[href="#${entry.target.id}"]`);
+        if (link) link.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-60px 0px -70% 0px' });
+
+  headings.forEach(h => observer.observe(h));
+</script>
+</body>
+</html>
